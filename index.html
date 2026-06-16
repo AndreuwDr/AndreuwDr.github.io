@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Nuestro Universo Mapache Hermoso💜</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body, html {
+      background: #04027e;
+      overflow: hidden;
+      font-family: 'Segoe UI', sans-serif;
+      width: 100%; height: 100%;
+    }
+    #canvas {
+      position: fixed; top: 0; left: 0;
+      width: 100%; height: 100%;
+      cursor: grab;
+    }
+    #canvas:active { cursor: grabbing; }
+
+    /* YouTube player oculto */
+    #yt-player {
+      position: fixed;
+      top: -9999px; left: -9999px;
+      width: 1px; height: 1px;
+      pointer-events: none;
+    }
+
+    /* Botón play manual (por si autoplay bloqueado) */
+    #play-btn {
+      position: fixed;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 300;
+      background: linear-gradient(135deg, #035aac, #a21caf);
+      color: #fff;
+      border: none;
+      border-radius: 50px;
+      padding: 18px 36px;
+      font-size: 16px;
+      cursor: pointer;
+      box-shadow: 0 0 40px rgba(167,139,250,0.7);
+      animation: glow 2s infinite alternate;
+      transition: opacity 0.5s;
+    }
+    #play-btn.hidden { opacity: 0; pointer-events: none; }
+    @keyframes glow {
+      0%  { box-shadow: 0 0 20px rgba(7, 26, 192, 0.5); }
+      100%{ box-shadow: 0 0 50px rgba(167,139,250,0.9); }
+    }
+
+    #btn-universo {
+      position: fixed;
+      bottom: 28px; right: 28px;
+      z-index: 100;
+      background: linear-gradient(135deg, #6b21a8, #a21caf);
+      color: #fff;
+      border: none;
+      border-radius: 20px;
+      padding: 14px 20px;
+      font-size: 13.5px;
+      cursor: pointer;
+      box-shadow: 0 0 24px rgba(167,139,250,0.55);
+      max-width: 190px;
+      text-align: center;
+      line-height: 1.45;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    #btn-universo:hover {
+      transform: scale(1.06);
+      box-shadow: 0 0 36px rgba(167,139,250,0.85);
+    }
+
+    #zoom-btns {
+      position: fixed;
+      bottom: 28px; left: 28px;
+      z-index: 100;
+      display: flex; gap: 10px;
+    }
+    .zbtn {
+      background: rgba(107,33,168,0.75);
+      color: #fff;
+      border: 1px solid rgba(31, 116, 226, 0.45);
+      border-radius: 50%;
+      width: 42px; height: 42px;
+      font-size: 22px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.2s;
+    }
+    .zbtn:hover { background: rgba(107,33,168,0.95); }
+
+    #instructions {
+      position: fixed;
+      top: 18px; left: 50%;
+      transform: translateX(-50%);
+      color: rgba(196,181,253,0.65);
+      font-size: 12px;
+      z-index: 100;
+      pointer-events: none;
+      text-align: center;
+    }
+
+    #audio-label {
+      position: fixed;
+      top: 18px; right: 24px;
+      color: rgba(196,181,253,0.7);
+      font-size: 11.5px;
+      z-index: 100;
+    }
+
+    /* Modal */
+    #modal {
+      position: fixed; inset: 0;
+      z-index: 200;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(0,0,0,0.88);
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.6s;
+    }
+    #modal.show { opacity: 1; pointer-events: all; }
+    #modal-box {
+      background: linear-gradient(160deg, #1a0533, #2d0a5e, #1a0533);
+      border: 1px solid rgba(167,139,250,0.4);
+      border-radius: 26px;
+      padding: 52px 44px;
+      max-width: 500px; width: 92%;
+      text-align: center;
+      position: relative; overflow: hidden;
+    }
+    #modal-stars {
+      position: absolute; inset: 0;
+      overflow: hidden; border-radius: 26px;
+      pointer-events: none;
+    }
+    .mstar {
+      position: absolute; background: #fff; border-radius: 50%;
+      animation: twinkle 2s infinite alternate;
+    }
+    @keyframes twinkle { 0%{opacity:.15} 100%{opacity:1} }
+    #modal-heart {
+      font-size: 52px; margin-bottom: 18px; display: block;
+      animation: pulse 1.6s infinite;
+    }
+    @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.12)} }
+    #modal-text {
+      color: #e9d5ff;
+      font-size: 17.5px; line-height: 1.85;
+      font-style: italic;
+      text-shadow: 0 0 22px rgba(167,139,250,0.55);
+      position: relative; z-index: 1;
+    }
+    #modal-close {
+      margin-top: 30px;
+      background: transparent;
+      border: 1px solid rgba(167,139,250,0.5);
+      color: #c4b5fd;
+      border-radius: 14px;
+      padding: 11px 32px;
+      cursor: pointer; font-size: 14px;
+      transition: all 0.2s;
+      position: relative; z-index: 1;
+    }
+    #modal-close:hover {
+      background: rgba(167,139,250,0.15);
+      border-color: #c4b5fd;
+    }
+  </style>
+</head>
+<body>
+
+<!-- YouTube IFrame API player oculto -->
+<div id="yt-player"></div>
+
+<canvas id="canvas"></canvas>
+
+<button id="play-btn" onclick="startExperience()">
+  💜 Te hice el universo que tanto te prometi mi amor hermoso (Presioname)<br>
+  Y es morado con tonos azules como nuestra conexion mi princesa hermosa...<br>
+  (Presioname)
+</button>
+
+<div id="instructions">Amo todo lo que somos mi amor no cambiaria nunca nuestra historia...<br> Amo todo lo que somos desde mirarte fijamente hasta tenerte dormida en mis brazos...</div>
+<div id="audio-label">♪ Cafuné — Micro TDH</div>
+
+<div id="zoom-btns">
+  <button class="zbtn" onclick="zoom(1.18)">+</button>
+  <button class="zbtn" onclick="zoom(0.84)">−</button>
+</div>
+
+<button id="btn-universo" onclick="showModal()">
+  ¿Viste lo lindo que es nuestro universo? ✨
+</button>
+
+<div id="modal" role="dialog" aria-modal="true">
+  <div id="modal-box">
+    <div id="modal-stars"></div>
+    <span id="modal-heart">💜</span>
+    <p id="modal-text">
+      "Para que no digas que nadie te amó más que yo,<br>
+      mi princesa hermosa...<br><br>
+      Seré tu primer amor<br>
+      y sé que soy el único que has tenido,<br>
+      mi niña...<br>
+      se que he cometido errores,<br>
+      pero se que nadie llegara a amarte
+      mas que yo<br>
+      se que es dificil amarme...<br>
+      pero mi amor por ti es puro<br>
+      pero...<br>
+      ¿Estas segura de que quieres que sea yo?
+      El papa de tu hijos y con quien quieras pasar todo el resto de tus dias...<br><br>" 🌙✨
+    </p>
+    <button id="modal-close" onclick="hideModal()">Cerrar ✕</button>
+  </div>
+</div>
+
+<!-- YouTube IFrame API -->
+<script src="https://www.youtube.com/iframe_api"></script>
+
+<script>
+/* ════════════════════════════════════
+   YOUTUBE PLAYER
+   Video oficial: Micro TDH - Cafuné
+   ID: MDSZK3PSjlY
+════════════════════════════════════ */
+let ytPlayer = null;
+let ytReady  = false;
+
+function onYouTubeIframeAPIReady() {
+  ytPlayer = new YT.Player('yt-player', {
+    videoId: 'MDSZK3PSjlY',
+    playerVars: {
+      autoplay: 0,
+      controls: 0,
+      loop: 1,
+      playlist: 'MDSZK3PSjlY',
+      rel: 0,
+      modestbranding: 1
+    },
+    events: {
+      onReady: () => { ytReady = true; }
+    }
+  });
+}
+
+function startExperience() {
+  document.getElementById('play-btn').classList.add('hidden');
+  if (ytReady) {
+    ytPlayer.setVolume(60);
+    ytPlayer.playVideo();
+  }
+}
+
+/* ════════════════════════════════════
+   GALAXIA 3D
+════════════════════════════════════ */
+const canvas = document.getElementById('canvas');
+const ctx    = canvas.getContext('2d');
+let W, H;
+
+const words = [
+  'Mi Mapache','Te Amototote','Mi Cielito bello','Hermosa','El amor de mi alma','Mi Vida',
+  'Mi Princesa','Mi farolito de luz','Nunca sueltes mi mano amor','Mi Sueño todas las noches','Mi Paz',
+  'Mi Diosa','Dannita','Mi Bebé','Mi Niña De Ojitos Color Sol','Mamasotatata',
+  'El Amor De Mi Vida','Mi niña','Me Encantas Amor','La Madre De Mis Hijos','Mi Tesoro',
+  'Mi Bella','Mi Cuchurrumin','Te Amo con el alma ','Mi Infinita',
+  'Mi Canción Favorita','Mi Pensamiento Favorito',
+  'Preciosa','Mi Razón de ser','Mi Felicidad','Mi Universo',
+  'Te Amo Infinitamente','Eres Mi Todo','Mi Reina','Mi Esposa Hermosa',
+  'Mi Primer AMOR','Amorcito','Mi Pequeña'
+
+];
+const emojis = ['💜','💛','✨','🌙','⭐','💫','🌟','🩷','💖'];
+
+let stars = [], wordStars = [], particles = [];
+let rotX = 0.26, rotY = 0;
+let targetRotX = 0.26, targetRotY = 0;
+let scaleF = 1;
+let dragging = false, lastMX = 0, lastMY = 0;
+let frame = 0;
+
+function resize() {
+  W = canvas.width  = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+  init();
+}
+
+function init() {
+  stars = [];
+  for (let i = 0; i < 700; i++) {
+    const theta = Math.random() * Math.PI * 2;
+    const phi   = Math.random() * Math.PI;
+    const r     = 250 + Math.random() * 1800;
+    stars.push({
+      x: r * Math.sin(phi) * Math.cos(theta),
+      y: r * Math.sin(phi) * Math.sin(theta),
+      z: r * Math.cos(phi),
+      size: Math.random() * 2.6 + 0.3,
+      bright: Math.random(),
+      twinkleSpeed: 0.018 + Math.random() * 0.04,
+      twinkleOff: Math.random() * Math.PI * 2,
+      blue: Math.random() < 0.28
+    });
+  }
+
+  wordStars = [];
+  for (let i = 0; i < words.length; i++) {
+    const angle  = Math.random() * Math.PI * 2;
+    const radius = 180 + Math.random() * 340;
+    const height = (Math.random() - 0.5) * 90;
+    const emoji  = Math.random() < 0.36 ? emojis[Math.floor(Math.random() * emojis.length)] : '';
+    wordStars.push({
+      x: radius * Math.cos(angle),
+      y: height,
+      z: radius * Math.sin(angle),
+      text: words[i] + (emoji ? ' ' + emoji : ''),
+      size: 11 + Math.random() * 5,
+      alpha: 0.65 + Math.random() * 0.35,
+      twinkle: Math.random() * Math.PI * 2,
+      twinkleSpeed: 0.014 + Math.random() * 0.03
+    });
+  }
+
+  particles = [];
+  for (let i = 0; i < 130; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const r     = Math.random() * 65;
+    particles.push({
+      x: r * Math.cos(angle),
+      y: -38 - Math.random() * 85,
+      z: r * Math.sin(angle),
+      size: Math.random() * 2.6 + 0.4,
+      life: Math.random()
+    });
+  }
+}
+
+function project(x, y, z) {
+  const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+  const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+  const y1 = y * cosX - z * sinX;
+  const z1 = y * sinX + z * cosX;
+  const x1 = x * cosY + z1 * sinY;
+  const z2 = -x * sinY + z1 * cosY;
+  const fov = 620 * scaleF;
+  const zd  = fov / (fov + z2 + 520);
+  return { sx: W / 2 + x1 * zd, sy: H / 2 + y1 * zd, zd, z2 };
+}
+
+function drawPlanet() {
+  const p = project(0, 0, 0);
+  const r = 62 * p.zd;
+
+  const grd = ctx.createRadialGradient(
+    p.sx - r * 0.3, p.sy - r * 0.3, r * 0.08,
+    p.sx, p.sy, r
+  );
+  grd.addColorStop(0,   '#4a1a7a');
+  grd.addColorStop(0.5, '#2d0a5e');
+  grd.addColorStop(1,   '#0d0020');
+  ctx.beginPath();
+  ctx.arc(p.sx, p.sy, r, 0, Math.PI * 2);
+  ctx.fillStyle = grd;
+  ctx.fill();
+
+  for (let i = 0; i < 90; i++) {
+    const a  = i * 0.42;
+    const dr = r * (0.28 + 0.65 * (i / 90));
+    ctx.beginPath();
+    ctx.arc(p.sx + dr * Math.cos(a), p.sy + dr * Math.sin(a) * 0.24, r * 0.014, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(200,160,255,${0.08 + (i % 3) * 0.06})`;
+    ctx.fill();
+  }
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(p.sx, p.sy, r * 1.75, r * 0.19, 0, 0, Math.PI * 2);
+  const ringGrd = ctx.createLinearGradient(p.sx - r * 1.75, p.sy, p.sx + r * 1.75, p.sy);
+  ringGrd.addColorStop(0,   'rgba(100,50,180,0)');
+  ringGrd.addColorStop(0.3, 'rgba(160,100,255,0.35)');
+  ringGrd.addColorStop(0.5, 'rgba(210,160,255,0.55)');
+  ringGrd.addColorStop(0.7, 'rgba(160,100,255,0.35)');
+  ringGrd.addColorStop(1,   'rgba(100,50,180,0)');
+  ctx.strokeStyle = ringGrd;
+  ctx.lineWidth   = r * 0.23;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function draw() {
+  frame++;
+  ctx.fillStyle = '#000010';
+  ctx.fillRect(0, 0, W, H);
+
+  const bgGrd = ctx.createRadialGradient(W/2, H/2, 0, W/2, H/2, Math.max(W,H) * 0.8);
+  bgGrd.addColorStop(0,   'rgba(45,5,85,0.6)');
+  bgGrd.addColorStop(0.5, 'rgba(15,2,40,0.4)');
+  bgGrd.addColorStop(1,   'rgba(0,0,15,0)');
+  ctx.fillStyle = bgGrd;
+  ctx.fillRect(0, 0, W, H);
+
+  const projected = stars.map(s => ({ ...s, ...project(s.x, s.y, s.z) }));
+  projected.sort((a, b) => a.z2 - b.z2);
+  projected.forEach(s => {
+    const tw    = 0.5 + 0.5 * Math.sin(frame * s.twinkleSpeed + s.twinkleOff);
+    const alpha = 0.3 + 0.7 * s.bright * tw;
+    const sz    = s.size * s.zd * scaleF;
+    if (sz < 0.25) return;
+    ctx.beginPath();
+    ctx.arc(s.sx, s.sy, sz, 0, Math.PI * 2);
+    ctx.fillStyle = s.blue ? `rgba(180,200,255,${alpha})` : `rgba(255,255,255,${alpha})`;
+    ctx.fill();
+  });
+
+  drawPlanet();
+
+  particles.forEach(p => {
+    p.life = (p.life + 0.007) % 1;
+    const pp    = project(p.x, p.y - p.life * 130, p.z);
+    const alpha = (1 - p.life) * 0.85;
+    const sz    = p.size * pp.zd * scaleF;
+    if (sz < 0.2) return;
+    ctx.beginPath();
+    ctx.arc(pp.sx, pp.sy, sz, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(220,180,255,${alpha})`;
+    ctx.fill();
+  });
+
+  const wp = wordStars.map(w => ({ ...w, ...project(w.x, w.y, w.z) }));
+  wp.sort((a, b) => a.z2 - b.z2);
+  wp.forEach(w => {
+    if (w.z2 < -420) return;
+    const tw    = 0.7 + 0.3 * Math.sin(frame * w.twinkleSpeed + w.twinkle);
+    const alpha = Math.min(1, w.alpha * tw * (w.zd * 2.1));
+    if (alpha < 0.1) return;
+    const fs = Math.max(9, w.size * w.zd * scaleF);
+    ctx.font        = `${fs}px 'Segoe UI', sans-serif`;
+    ctx.fillStyle   = `rgba(230,210,255,${alpha})`;
+    ctx.shadowColor = 'rgba(167,139,250,0.85)';
+    ctx.shadowBlur  = 7 * w.zd;
+    ctx.fillText(w.text, w.sx, w.sy);
+    ctx.shadowBlur  = 0;
+  });
+
+  rotY += (targetRotY - rotY) * 0.06;
+  rotX += (targetRotX - rotX) * 0.06;
+
+  requestAnimationFrame(draw);
+}
+
+/* Controles mouse */
+canvas.addEventListener('mousedown', e => { dragging = true; lastMX = e.clientX; lastMY = e.clientY; });
+canvas.addEventListener('mouseup',   () => dragging = false);
+canvas.addEventListener('mouseleave',() => dragging = false);
+canvas.addEventListener('mousemove', e => {
+  if (!dragging) return;
+  targetRotY += (e.clientX - lastMX) * 0.005;
+  targetRotX += (e.clientY - lastMY) * 0.004;
+  targetRotX  = Math.max(-0.65, Math.min(0.85, targetRotX));
+  lastMX = e.clientX; lastMY = e.clientY;
+});
+
+/* Controles táctiles */
+canvas.addEventListener('touchstart', e => {
+  dragging = true; lastMX = e.touches[0].clientX; lastMY = e.touches[0].clientY;
+}, { passive: true });
+canvas.addEventListener('touchend',   () => dragging = false);
+canvas.addEventListener('touchmove',  e => {
+  if (!dragging) return;
+  targetRotY += (e.touches[0].clientX - lastMX) * 0.005;
+  targetRotX += (e.touches[0].clientY - lastMY) * 0.004;
+  targetRotX  = Math.max(-0.65, Math.min(0.85, targetRotX));
+  lastMX = e.touches[0].clientX; lastMY = e.touches[0].clientY;
+}, { passive: true });
+
+/* Zoom scroll */
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  scaleF *= e.deltaY > 0 ? 0.92 : 1.08;
+  scaleF  = Math.max(0.3, Math.min(3.5, scaleF));
+}, { passive: false });
+
+function zoom(f) { scaleF = Math.max(0.3, Math.min(3.5, scaleF * f)); }
+
+/* Modal */
+function showModal() {
+  document.getElementById('modal').classList.add('show');
+  const ms = document.getElementById('modal-stars');
+  ms.innerHTML = '';
+  for (let i = 0; i < 35; i++) {
+    const d = document.createElement('div');
+    d.className = 'mstar';
+    d.style.cssText = `left:${Math.random()*100}%;top:${Math.random()*100}%;width:${1+Math.random()*3}px;height:${1+Math.random()*3}px;animation-delay:${Math.random()*2}s;animation-duration:${1+Math.random()*2}s`;
+    ms.appendChild(d);
+  }
+}
+function hideModal() { document.getElementById('modal').classList.remove('show'); }
+
+window.addEventListener('resize', resize);
+resize();
+draw();
+</script>
+</body>
+</html>
